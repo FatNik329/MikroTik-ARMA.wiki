@@ -9,7 +9,7 @@
 - **[Запуск и использование]()**
 - **Описание группы base (основной функционал)**
     - [dns_fwd - детектор DNS запросов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2)
-    - [fetch_as_prefixes - получение префиксов сетей ASN]()
+    - [fetch_as_prefixes - получение префиксов сетей ASN](https://github.com/FatNik329/MikroTik-ARMA/wiki/fetch_as_prefixes-%E2%80%90--%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%80%D0%B5%D1%84%D0%B8%D0%BA%D1%81%D0%BE%D0%B2-%D1%81%D0%B5%D1%82%D0%B5%D0%B9-ASN)
     - [converter_addressLists - генерация RSC файлов]()
     - [sync_master - синхронизация данных Master]()
     - [sync_slave.py - синхронизация данных Slave]()
