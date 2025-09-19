@@ -13,10 +13,11 @@
     - [converter_addressLists - генерация RSC файлов](https://github.com/FatNik329/MikroTik-ARMA/wiki/converter_addressLists-%E2%80%90-%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%86%D0%B8%D1%8F-RSC-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2)
     - [sync_master - синхронизация данных Master](https://github.com/FatNik329/MikroTik-ARMA/wiki/sync_master-%E2%80%90-%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-Master)
     - [sync_slave - синхронизация данных Slave]()
-    - [logs_rotate - ротация логов]()
 - **Описание группы additional (дополнительный функционал)**
     - [get_IP_Connections - получение IP из Connections]()
     - [ip_analyst - аналитик IP адресов]()
+- **Описание группы maintenance (обслуживающий функционал)**
+    - [logs_rotate - ротация логов]()
 - **Описание группы helper (дополнительный функционал)**
     - [actions_ARMA_List - управление Address Lists]()
     - [getting_saving_addressLists]()
