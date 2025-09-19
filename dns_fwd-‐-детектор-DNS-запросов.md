@@ -73,7 +73,7 @@ dns_fwd:
     skip_duplicates: true      # Пропускать дубликаты шаблонов при формировании results-dns.yaml (true/false)
 ```
 
-**configs/address_lists.yaml** - пример списков AddressList для формирования:
+**configs/address_lists.yaml** - пример заполнения списков AddressList для формирования:
 ```yaml
 addressList:
 - Blocked-list-Domain
@@ -82,7 +82,7 @@ addressList:
 - ...
 ```
 
-**configs/AddressLists/Russia-Domain/DNS/\Russian.yaml** - пример шаблонов:
+**configs/AddressLists/Russia-Domain/DNS/Russian.yaml** - пример шаблонов:
 ```yaml
 target_domains:
 - *.example.com
@@ -98,9 +98,9 @@ cache/
 └── dns_fwd
     └── failed_cache.yaml
 ```
-2. ***raw-data/\<list_name>/DNS/*** - директория для итоговых данных.
+2. ***raw-data/\<list_name>/DNS/*** - директория для итоговых необработанных данных.
   - **results-dns.yaml** - главный файл результатов со всей метаинформацией.
-  - ***backups/*** - поддиректория для ротации бэкапов файла **results-as.json** (файлы вида results_20250101_120000.yaml).
+  - ***backups/*** - поддиректория для ротации бэкапов файла **results-dns.yaml** (файлы вида results_20250101_120000.yaml).
 
 ```
 raw-data/
@@ -233,7 +233,7 @@ categories:                               # раздел категорий и �
 | **Шаблон&#x9;**   | **Совпадения**         | **Не совпадения**           | **Описание**              |
 | ----------------- | --------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
 | `ru`              | **ru**.com, api.mail.**ru**, example.**ru**.cc, g**ru**1.steamcontent.com | uplay.com, akamai.cdn.steampipe.steamcontent.com | Ищет 'ru' в любой части домена                     |
-| `.ru`             | mail**.ru**, sub.api.mail**.ru**                                  | ru.com, my.ru.com                                | Ищет домены \*.ru любого уровня                    |
+| `.ru`             | mail.ru, sub.api.mail.ru                                    | ru.com, my.ru.com                                | Ищет домены \*.ru любого уровня                    |
 | `mail.ru`         | **mail.ru**, api.**mail.ru**, sub.api.**mail.ru**                     | gmail.ru, mail.ru.com                            | Ищет домены mail.ru и его поддомены                |
 | `api.mail.ru`     | **api.mail.ru**, sub.**api.mail.ru**                              | mail.ru, api.ru                                  | Ищет точное совпадение api.mail.ru и поддомены     |
 | `finance.ozon.ru` | **finance.ozon.ru**, sub.**finance.ozon.ru**                      | ozon.ru, api.ozon.ru                             | Ищет точное совпадение finance.ozon.ru и поддомены |
