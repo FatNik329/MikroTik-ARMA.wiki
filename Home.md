@@ -14,7 +14,7 @@
     - [sync_master - синхронизация данных Master](https://github.com/FatNik329/MikroTik-ARMA/wiki/sync_master-%E2%80%90-%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-Master)
     - [sync_slave - синхронизация данных Slave](https://github.com/FatNik329/MikroTik-ARMA/wiki/sync_slave-%E2%80%90-%D1%81%D0%B8%D0%BD%D1%85%D1%80%D0%BE%D0%BD%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F-%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-Slave)
 - **Описание группы additional (дополнительный функционал)**
-    - [get_IP_Connections - получение IP из Connections]()
+    - [get_IP_Connections - получение IP из Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections)
     - [ip_analyst - аналитик IP адресов]()
 - **Описание группы maintenance (обслуживающий функционал)**
     - [logs_rotate - ротация логов]()
