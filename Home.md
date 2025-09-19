@@ -21,7 +21,7 @@
 - **Описание группы helper (дополнительный функционал)**
     - [actions_ARMA_List - управление Address Lists](https://github.com/FatNik329/MikroTik-ARMA/wiki/actions_ARMA_List-%E2%80%90-%D1%83%D0%BF%D1%80%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-Address-Lists)
     - [getting_saving_addressLists ‐ выгрузчик адрес‐листов](https://github.com/FatNik329/MikroTik-ARMA/wiki/getting_saving_addressLists-%E2%80%90-%D0%B2%D1%8B%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%E2%80%90%D0%BB%D0%B8%D1%81%D1%82%D0%BE%D0%B2)
-- **[Описание оркестратора main_start]()**
+- **[main_start ‐ оркестратор проекта MikroTik‐ARMA](https://github.com/FatNik329/MikroTik-ARMA/wiki/main_start-%E2%80%90-%D0%BE%D1%80%D0%BA%D0%B5%D1%81%D1%82%D1%80%D0%B0%D1%82%D0%BE%D1%80-%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B0-MikroTik%E2%80%90ARMA)**
 - **[Заключение]()**
 
 
