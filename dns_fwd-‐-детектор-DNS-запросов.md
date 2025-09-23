@@ -2,16 +2,16 @@
 Скрипт **dns_fwd.py** предназначен для анализа логов (**query.log**) DNS-запросов (**dnscrypt-proxy**), поиска активных доменов, субдоменов по заданным шаблонам, резолвинга IP-адресов и сохранения результатов в структурированном виде YAML (**results-dns.yaml**) для каждого ``{list_name}``. 
 
 > [!NOTE]  
-> Скрипт не модифицирует логи dnscrypt-proxy - только читает содержимое журнала запросов (**query.log**).
+> Скрипт не модифицирует лог **dnscrypt-proxy** - только читает содержимое ***query.log***.
 
 ## Функционал
 ### Поиск по шаблонам
 **Поддержка шаблонов**:
-- Домены верхнего уровня (Top-Level Domain, TLD): *ru*, *com*, *net*, ...
-- Домены 2-го уровня (Second-Level Domain, SLD): *example.com*
-- Любое совпадение в доменном имени: *example*
-- Wildcard: *\*.example.com*, *\*.\*.domain.org*
-- IDN-домены: *.рф* -> .xn--p1ai, *поддомен.пример.рф* -> *xn--d3cm.xn--e1ayfc.xn--p1ai*
+- Домены верхнего уровня (Top-Level Domain, TLD): ***ru, com, net, ...***
+- Домены 2-го уровня (Second-Level Domain, SLD): ***example.com***
+- Любое совпадение в доменном имени: ***example***
+- Wildcard: ***\*.example.com, \*.\*.domain.org***
+- IDN-домены: ***`.рф -> .xn--p1ai`, `поддомен.пример.рф -> xn--d3cm.xn--e1ayfc.xn--p1ai`***
 
 ### Резолвинг доменов
 - Параллельный DNS-резолвинг;
@@ -38,7 +38,7 @@
 
 ## Структура скрипта
 ### Структура конфигурации
-Конфигурация скрипта задается в файле **configs/config.yaml** в секции ``dns_fwd``.
+Конфигурация скрипта задается в файле ***configs/config.yaml*** в секции ``dns_fwd``.
 ```yaml
 # ============================
 # Настройки скрипта dns_fwd.py
@@ -46,7 +46,7 @@
 dns_fwd:
 
   logging:
-    query_log_path: "/etc/dnscrypt-proxy/logs/query.log"  # Основной путь до лог файла DNSCrypt
+    query_log_path: "/path/dnscrypt-proxy/logs/query.log"  # Основной путь до лог файла DNSCrypt
     log_level: "INFO"   # DEBUG/INFO/WARNING/ERROR/CRITICAL
 
   resolver:
@@ -71,7 +71,7 @@ dns_fwd:
     skip_duplicates: true      # Пропускать дубликаты шаблонов при формировании results-dns.yaml (true/false)
 ```
 
-**configs/address_lists.yaml** - пример заполнения списков AddressList для формирования:
+***configs/address_lists.yaml*** - пример списков AddressList для сбора данных:
 ```yaml
 addressList:
 - Blocked-list-Domain
@@ -80,7 +80,7 @@ addressList:
 - ...
 ```
 
-**configs/AddressLists/Russia-Domain/DNS/Russian.yaml** - пример шаблонов:
+***configs/AddressLists/Russia-Domain/DNS/Russian.yaml*** - пример шаблонов:
 ```yaml
 target_domains:
 - *.example.com
@@ -96,7 +96,7 @@ cache/
 └── dns_fwd
     └── failed_cache.yaml
 ```
-2. ***raw-data/\<list_name>/DNS/*** - директория для итоговых необработанных данных.
+2. ***raw-data/\{list_name}/DNS/*** - директория для итоговых необработанных данных.
   - **results-dns.yaml** - главный файл результатов со всей метаинформацией.
   - ***backups/*** - поддиректория для ротации бэкапов файла **results-dns.yaml** (файлы вида results_20250101_120000.yaml).
 
@@ -111,8 +111,8 @@ raw-data/
 
 Свой лог файл исполнения скрипт хранит в ***logs/base/dns_fwd/dns_fwd.log*** .
 
-### Выходные данные (структура файла результатов results-dns.yaml)
-**raw-data/Russia-Domain/DNS/results-dns.yaml** - файл служит основой для дальнейшего использования в системах фильтрации и анализа DNS-трафика. Каждый Address List имеет свой файл results-dns.yaml . Структура файла:
+### Выходные данные (структура файла результатов ***results-dns.yaml***)
+***raw-data/{list_name}/DNS/results-dns.yaml*** - файл служит основой для дальнейшего использования в системах фильтрации и анализа DNS-трафика. Каждый Address List имеет свой файл ***results-dns.yaml***. Структура файла:
 
 ```yaml
 meta:
@@ -123,8 +123,8 @@ meta:
   update_mode: incremental                # обновление файла в инкрементальном режиме, без затирания предыдущих данных
   skip_duplicates: true                   # флаг пропуска дубликатов
 categories:                               # раздел категорий и их доменов
-  Russian:                                # название категории (берется из имени YAML-файла в configs/AddressLists/{list_name/DNS/*.yaml})
-    alt-ad.mail.ru:                       # обнаруженный активный домен (парсится из лога dnscrypt-proxy)
+  Russian:                                # название категории (берется из имени YAML-файла в configs/AddressLists/{list_name}/DNS/Russian.yaml)
+    alt-ad.mail.ru:                       # обнаруженный активный домен (получен из журнала query.log)
       active: true                        # статус домена: true - активен (обнаружен в текущем запуске). false - исторический (был активен ранее, но не найден сейчас).
       last_seen: '2025-09-04 21:42:01'    # время последнего обнаружения в логах. Связан с параметром retention_days_domain
       target_template: Russian -> .ru     # шаблон по которому был обнаружен домен. Формат: "категория -> шаблон"
@@ -148,7 +148,7 @@ categories:                               # раздел категорий и �
 1. Убедитесь, что установлены все зависимости из ***requirements.txt***.
 2. Заполните конфигурационные файлы:
   - ***configs/address_lists.yaml***
-  - ***configs/config.yaml*** - в частности, указан через параметр `query_log_path` путь до лог файла dnscrypt-proxy (query.log)
+  - ***configs/config.yaml*** - в частности, указан через параметр `query_log_path` путь до лог файла dnscrypt-proxy (***query.log***)
   - Файл/файлы шаблонов для поиска ***configs/AddressLists/{list_name}/DNS/\*.yaml***.
 3. Выполните команду в основной директории проекта: `python scripts/base/dns_fwd.py`
 
@@ -200,7 +200,7 @@ categories:                               # раздел категорий и �
 ```
 
 > [!NOTE]  
-> В итоговой статистике скрипт выдаёт информацию о количестве доменов которые попали под шаблон. Он не будет показывать домены из YAML шаблона просто потому, что они там есть.
+> В итоговой статистике скрипт выдаёт информацию о количестве доменов которые попали под шаблон. Он не будет показывать домены из **YAML** шаблона просто потому, что они там есть.
 
 ## Особенности функционирования
 ### Правила именования файлов шаблонов YAML
@@ -212,9 +212,9 @@ categories:                               # раздел категорий и �
 
 **Оптимальные принципы именования**:
 1. **Тематическое соответствие** -> имя отражает содержание шаблонов. Примеры корректных имён:
-  - *Russian.yaml* -> для доменов .ru/.рф
-  - *Social-Networks.yaml* -> для социальных сетей (VK, Facebook, ...)
-  - *GamesServices.yaml* -> для игровых сервисов (Steam, Uplay, Gog, ...)
+  - ***Russian.yaml*** -> для доменов .ru/.рф
+  - ***Social-Networks.yaml*** -> для социальных сетей (VK, Facebook, ...)
+  - ***GamesServices.yaml*** -> для игровых сервисов (Steam, Uplay, Gog, ...)
 
 2. **Лаконичность и ясность** -> используйте английский язык и понятные сокращения
   - **Хорошо**: Social.yaml, Gaming.yaml, Streaming.yaml
@@ -230,18 +230,18 @@ categories:                               # раздел категорий и �
 
 | **Шаблон&#x9;**   | **Совпадения**         | **Не совпадения**           | **Описание**              |
 | ----------------- | --------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
-| `ru`              | **ru**.com, api.mail.**ru**, example.**ru**.cc, g**ru**1.steamcontent.com | uplay.com, akamai.cdn.steampipe.steamcontent.com | Ищет 'ru' в любой части домена                     |
-| `.ru`             | mail.ru, sub.api.mail.ru                                    | ru.com, my.ru.com                                | Ищет домены \*.ru любого уровня                    |
-| `mail.ru`         | **mail.ru**, api.**mail.ru**, sub.api.**mail.ru**                     | gmail.ru, mail.ru.com                            | Ищет домены mail.ru и его поддомены                |
-| `api.mail.ru`     | **api.mail.ru**, sub.**api.mail.ru**                              | mail.ru, api.ru                                  | Ищет точное совпадение api.mail.ru и поддомены     |
-| `finance.ozon.ru` | **finance.ozon.ru**, sub.**finance.ozon.ru**                      | ozon.ru, api.ozon.ru                             | Ищет точное совпадение finance.ozon.ru и поддомены |
+| `ru`              | **ru**.com, api.mail.**ru**, example.**ru**.cc, g**ru**1.steamcontent.com | uplay.com, akamai.cdn.steampipe.steamcontent.com | Ищет `ru` в любой части домена                     |
+| `.ru`             | mail.ru, sub.api.mail.ru                                    | ru.com, my.ru.com                                | Ищет домены `*.ru` любого уровня                    |
+| `mail.ru`         | **mail.ru**, api.**mail.ru**, sub.api.**mail.ru**           | gmail.ru, mail.ru.com                            | Ищет домены `mail.ru` и его поддомены                |
+| `api.mail.ru`     | **api.mail.ru**, sub.**api.mail.ru**                        | mail.ru, api.ru                                  | Ищет точное совпадение `api.mail.ru` и поддомены     |
+| `finance.ozon.ru` | **finance.ozon.ru**, sub.**finance.ozon.ru**                | ozon.ru, api.ozon.ru                             | Ищет точное совпадение `finance.ozon.ru` и поддомены |
 
-Также, в скрипте реализована поддержка IDN и Wildcards шаблонов.
+Также, в скрипте реализована поддержка **IDN** и **Wildcards** шаблонов.
 
 #### IDN
 Автоматическая конвертация в Punycode: ``пример.рф`` -> ``xn--e1afmkfd.xn--p1ai``
 
-Пример YAML с использованием IDN шаблонов:
+Пример **YAM**L с использованием **IDN** шаблонов:
 ```yaml
 # Точные совпадения
 - пример.рф
@@ -257,7 +257,7 @@ categories:                               # раздел категорий и �
 ```
 
 #### Wildcards
-Пример YAML с использованием Wildcards шаблонов:
+Пример **YAML** с использованием **Wildcards** шаблонов:
 ```yaml
 - *.example.com     # Ловит: mail.example.com, api.example.com
 - sub.*.com         # Ловит: sub.example.com, sub.test.com  
@@ -266,19 +266,13 @@ categories:                               # раздел категорий и �
 ```
 
 ##### Ограничения Wildcards
-
 - Не более 2 wildcards на шаблон
-
 - Нельзя: `*.*.*.com` (избыток *)
-
 - Нельзя: `. * .com` (пробелы в имени)
 
 ##### Рекомендации для Wildcards
-
 - `*.domain.com` - для всех поддоменов
-
 - `sub.*.com` - для всех доменов 2-го уровня
-
 - `*service*` - для содержащих подстроку (без точек)
 
 Для удобства определения по какому шаблону сработал отлов домена реализован флаг ``target_template`` в **results-dns.yaml**:
@@ -339,7 +333,6 @@ categories:                               # раздел категорий и �
 В целом, механизм реализован достаточно гибко и позволяет использовать комбинированные методы для составления шаблонов. 
 
 ### Жизненный цикл домена
-
 В процессе постоянной работы скрипта "сырые" данные (**raw-data**) пополняются доменами, некоторые из них могут терять со временем свою практическую актуальность (единоразовое обращение клиента к сервису). Для таких случаев реализован механизм "устаревания" домена -> ``retention_days_domain`` - время хранения домена в **results-dns.yaml** . Параметр настраивается в **configs/config.yaml**.
 
 **1-й запуск**: Домен обнаружен -> ``active: true``, ``last_seen: '2025-08-01'`` (сохраняется домен, статус и время последнего обнаружения)
@@ -471,7 +464,7 @@ timeout: 3            # Таймаут на каждый DNS-запрос
 2. Все последующие дубликаты игнорируются в результатах
 3. В статистике показывается сколько вхождений было пропущено
 
-Он предотвращает ситуацию, когда внутри одного файла **results-dns.yaml** (т.е. для одного ``list_name``) домен появился бы несколько раз из-за дублирующихся шаблонов.
+Он предотвращает ситуацию, когда внутри одного файла **results-dns.yaml** (т.е. для одного ``{list_name}``) домен появился бы несколько раз из-за дублирующихся шаблонов.
 
 Пример, где он сработает:
 
