@@ -16,6 +16,7 @@
 - **Описание группы additional (дополнительный функционал)**
     - [get_IP_Connections - получение IP из Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections)
     - [ip_analyst - аналитик IP адресов](https://github.com/FatNik329/MikroTik-ARMA/wiki/ip_analyst-%E2%80%90-%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D1%82%D0%B8%D0%BA-IP-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%BE%D0%B2)
+    - [backup_Mikrotik ‐ резервное копирование конфигурации (RSC)](https://github.com/FatNik329/MikroTik-ARMA/wiki/backup_Mikrotik-%E2%80%90-%D1%80%D0%B5%D0%B7%D0%B5%D1%80%D0%B2%D0%BD%D0%BE%D0%B5-%D0%BA%D0%BE%D0%BF%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BA%D0%BE%D0%BD%D1%84%D0%B8%D0%B3%D1%83%D1%80%D0%B0%D1%86%D0%B8%D0%B8-(RSC))
 - **Описание группы maintenance (обслуживающий функционал)**
     - [logs_rotate - ротация логов](https://github.com/FatNik329/MikroTik-ARMA/wiki/logs_rotate-%E2%80%90-%D1%80%D0%BE%D1%82%D0%B0%D1%86%D0%B8%D1%8F-%D0%BB%D0%BE%D0%B3%D0%BE%D0%B2)
 - **Описание группы helper (дополнительный функционал)**
