@@ -90,7 +90,7 @@ CONFIG = {
 
 > [!TIP]
 >
-> Для скачивания и обновления базы рекомендуется использовать скрипт **ip_to_asn.py** входящий в состав проекта **MikroTik-ARMA.**
+> Для скачивания и обновления базы рекомендуется использовать скрипт **[get_asn_mmdb](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_asn_mmdb-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-MMDB-%D0%B1%D0%B0%D0%B7%D1%8B)** входящий в состав проекта **MikroTik-ARMA.**
 
 **Ожидаемая структура ip-to-asn.mmdb**
 
