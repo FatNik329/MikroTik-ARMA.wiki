@@ -1,8 +1,8 @@
 ## Назначение скрипта
 
-Скрипт **filter_results_dns** - предназначен для обработки и фильтрации DNS-данных из YAML-файлов (results-dns.yaml) с поддержкой инкрементного обновления. Основная задача - преобразование структурированных DNS-данных в отфильтрованный формат с автоматическим устранением дубликатов и накоплением результатов между запусками.
+Модуль **filter_results_dns** - предназначен для обработки и фильтрации DNS-данных из YAML-файлов (results-dns.yaml) с поддержкой инкрементного обновления. Основная задача - преобразование структурированных DNS-данных в отфильтрованный формат с автоматическим устранением дубликатов и накоплением результатов между запусками. Пример [скрипта-клиента](https://github.com/FatNik329/MikroTik-ARMA/blob/master/scripts/additional/filter_results_dns/filter_results_dns-ExampleScript.py) для взаимодействия с модулем, каждый скрипт-клиент отдельно-обрабатываемая группа адрес листов.
 
-> [!note]
+> [!NOTE]
 >
 > Скрипт относится к функционалу уровня additional - дополнительный. Является вспомогательным компонентом системы **MikroTik-ARMA** и предназначен для работы в связке с другими модулями (прим. [dns_fwd](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2), [tld_parser](https://github.com/FatNik329/MikroTik-ARMA/wiki/tld_parser-%E2%80%90-%D1%81%D0%B1%D0%BE%D1%80-%D0%B8-%D0%BE%D0%B1%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B0-TLD-%D0%B4%D0%BE%D0%BC%D0%B5%D0%BD%D0%BE%D0%B2)) системы и их выходящими данными.
 
@@ -19,12 +19,18 @@
 
 ## Структура конфигурации
 
-### Настройки пути:
-
+### Основные параметры
+Параметры задаются через скрипт-клиент в разделе `DEFAULT_CONFIG`:
 ```python
-INPUT_FILE = "path/to/INPUT-list/DNS/results-dns.yaml"
-OUTPUT_FILE = "path/to/OUTPUT-list/DNS/filter-results-dns.yaml"
+DEFAULT_CONFIG = {
+    'input_file': 'raw-data/ExampleList/DNS/results-dns.yaml', # Входной файл results-dns.yaml
+    'output_file': 'raw-data/ExampleList/Filter/filter-results-dns.yaml', # Выходной обработанный results-dns.yaml
+    'domains_catsort': True # Дополнительный файл с сортировкой доменов 2-го уровня
+}
 ```
+
+> [!NOTE]  
+> Также, конфигурацию можно задавать через конфигурационный YAML файл: ``configs/config.yaml``. Конфигурация в YAML имеет бОльший приоритет, чем конфигурация заданная в самом коде скрипта-клиента. При отсутствии параметров в YAML файле, обрабатываются параметры заданные в скрипте-клиенте. [Пример реализации конфигурации в YAML](https://github.com/FatNik329/MikroTik-ARMA/blob/master/configs/config.yaml) (раздел "**Настройка группы скриптов filter_results_dns-*.py**").
 
 ### Автоматическая настройка логирования:
 
@@ -36,9 +42,9 @@ OUTPUT_FILE = "path/to/OUTPUT-list/DNS/filter-results-dns.yaml"
 
 Входной файл `results-dns.yaml` должен содержать:
 
-> [!note]
+> [!TIP]
 >
-> Файл является выходными данными исполнения скрипта dns_fwd.
+> Файл является выходными данными исполнения скрипта [dns_fwd - детектор DNS запросов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2).
 
 ```yaml
 meta:
@@ -85,16 +91,50 @@ categories:
     - test.com
 ```
 
-## Запуск
+Выходной файл `filter-results-dns-catsort.yaml` - активируется через параметр `'domains_catsort'`:
+```yaml
+meta:
+  generated_at: '2025-11-11 13:30:28'
+  dns_servers:
+  - 127.0.0.1
+  timeout: 3
+  update_mode: incremental
+  skip_duplicates: true
+  last_updated: '2025-12-31 05:10:28'
+  statistics:
+    total_categories: 225
+    total_domains: 16844
+    categories_breakdown:
+      cc: 53
+      com: 6985
+      ru: 4576
+      ...
+  com:
+    domains:
+      ahagamecenter.com:
+      - aha-lp-static.ahagamecenter.com
+      - ee1-api.ahagamecenter.com
+      - static.ahagamecenter.com
+      ahcdn.com:
+      - hclips.ahcdn.com
+      - ip163199965.ahcdn.com
+      - ip166475201.ahcdn.com
+      - ip166476139.ahcdn.com
+      ...
+...
+```
+Основным отличием от предыдущего типа файла результатов (`filter-results-dns.yaml`) является агрегация субдоменов по 2-му уровню, т.е. все субдомены, что принадлежат к домену, напр. _**example.com**_ будут отнесены к нему (при их наличии в исходных данных, естественно). Генерируется файл в выходной директории `'output_file'`.
 
-> [!important]
+## Запуск
+> [!IMPORTANT]
 >
 > Перед запуском активировать виртуальное окружение. Убедитесь, что установлены все зависимости из **requirements.txt**.
 
-Выполнить команду в основной директории проекта: `python scripts/additional/filter_results_dns-ExampleList.py`
+1. Создать [скрипт-клиент](https://github.com/FatNik329/MikroTik-ARMA/blob/master/scripts/additional/filter_results_dns/filter_results_dns-ExampleScript.py);
+2. Указать параметры обработки (YAML конфигурация или в скрипте);
+3. Запуск скрипта-клиента (в основной директории проекта): `python scripts/additional/filter_results_dns-ExampleList.py`
 
 **Пример исполнения**:
-
 ```shell
 === Запуск filter_results_dns-ExampeList - фильтратор results-dns.yaml ===
 2025-11-12 16:53:09 - INFO - Начало обработки DNS данных
