@@ -103,7 +103,7 @@ CONFIG = {
 
 >[!TIP]
 >
->JSON файл генерируется скриптом [get_IP_Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections) .
+>Данный JSON файл генерируется скриптом [get_IP_Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections) .
 
 3. **YAML файлы**:
 ```yaml
@@ -139,7 +139,7 @@ categories:
 
 >[!TIP]
 >
->YAML файл генерируется скриптом [dns_fwd - детектор DNS запросов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2) .
+>Данный YAML файл генерируется скриптом [dns_fwd - детектор DNS запросов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2) .
 
 #### **MMDB база данных**
 > [!CAUTION]
