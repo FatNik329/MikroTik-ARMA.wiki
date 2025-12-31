@@ -4,7 +4,6 @@
 >[!CAUTION]
 >Начиная с релиза [v0.4.0](https://github.com/FatNik329/MikroTik-ARMA/releases/tag/v0.4.0) вся логика скрипта вынесена в отдельное скрипт-ядро и для взаимодействия с данным модулем необходимо использовать скрипт-клиент, каждый под отдельный обрабатываемый лист. Пример реализации [скрипта-клиента](https://github.com/FatNik329/MikroTik-ARMA/blob/master/scripts/additional/ip_analyst/ip_analyst-ExampleScript.py).
 
-
 >[!WARNING]
 >Обрабатывает ТОЛЬКО IP адреса формата IPv4.
 
@@ -13,7 +12,7 @@
 
 ## Функционал
 
-- **Сбор данных** - загрузка IP-адресов из всех файлов форматов TXT (одна строка - один адрес) и JSON (выходные данные [get_IP_Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections), находящихся в заданной директории.
+- **Сбор данных** - загрузка IP-адресов из всех файлов форматов TXT (одна строка - один адрес), JSON и YAML (выходные данные MikroTik-ARMA), находящихся в заданных директориях.
 - **Фильтрация по времени** - опциональное исключение IP-адресов из JSON файлов, которые не появлялись (поле `last_seen`) в течение заданного количества последних дней.
 - **Исключение DNS-адресов** - удаление из общего списка IP-адресов, которые встречаются в предоставленном YAML файле (**_results-dns.yaml_**) с DNS-записями.
 - **Сопоставление с ASN** - поиск соответствия IP-адресов с известными автономным системам (ASN) и их IPv4 префиксам, загружаемым из MMDB файла;
@@ -32,8 +31,7 @@
 
 ## Структура
 ### Структура конфигурации
-Конфигурация скрипта задается в словаре ``CONFIG`` в начале файла:
-
+Конфигурация скрипта задается в словаре ``DEFAULT_CONFIG`` в начале:
 - `ip_list_dir` - путь к директории, содержащей исходные файлы с IP-адресами (TXT и JSON). Может быть строкой или списком `['путь1', 'путь2']` если исходные данные расположены в разных местах;
 - `dns_file_filter` - путь к YAML файлу с DNS-записями, IP из которых будут исключены из результата (опциональный параметр);
 - `asn_db_file` - путь к MaxMind MMDB базе ASN (обязательный параметр);
@@ -80,9 +78,17 @@ CONFIG = {
    8.8.8.8
    1.0.0.0/24
    ```
+
+> [!TIP]
+> TXT файлы генерируются инструментами:
+> - [yaml_to_txt ‐ конвертер YAML в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/yaml_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-YAML-%D0%B2-TXT)
+> - [json_to_txt ‐ конвертер JSON в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/json_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-JSON-%D0%B2-TXT)
+> - [getting_saving_addressLists ‐ выгрузчик адрес‐листов](https://github.com/FatNik329/MikroTik-ARMA/wiki/getting_saving_addressLists-%E2%80%90-%D0%B2%D1%8B%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%E2%80%90%D0%BB%D0%B8%D1%81%D1%82%D0%BE%D0%B2)
+
+
 2. **JSON файлы (.json)**:
 
-   ```
+```json
    {
      "addresses": {
        "192.168.1.1": {
@@ -93,11 +99,47 @@ CONFIG = {
        }
      }
    }
-   ```
+```
 
->[!NOTE]
+>[!TIP]
 >
 >JSON файл генерируется скриптом [get_IP_Connections](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_IP_Connections-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-IP-%D0%B8%D0%B7-Connections) .
+
+3. **YAML файлы**:
+```yaml
+meta:
+  generated_at: '2025-12-12 05:11:55'
+  dns_servers:
+  - 127.0.0.1
+  timeout: 3
+
+categories:
+  Название_категории_1:  # Например: Google, Microsoft, Яндекс
+    имя_хоста_1:
+      active: true
+      last_seen: '2025-12-12 05:11:55'
+      ipv4:
+        current:
+        - 74.125.111.170
+        historical:      # Раздел обрабатываемый скриптом
+          74.125.111.170: '2025-12-12 05:11:55'
+          74.125.111.171: '2025-12-11 10:22:33'
+      ipv6:
+        current:
+        - 2a00:1450:4001:2b::a
+        historical:
+          2a00:1450:4001:2b::a: '2025-12-12 05:11:55'
+    
+    имя_хоста_2:
+      # ... аналогичная структура
+
+  Название_категории_2:
+    # ... структура для второй категории
+```
+
+>[!TIP]
+>
+>YAML файл генерируется скриптом [dns_fwd - детектор DNS запросов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2) .
 
 #### **MMDB база данных**
 > [!CAUTION]
@@ -258,7 +300,9 @@ ip_list_dir: ["path1/ddos", "path2/scan"]
 >
 > Перед запуском активировать виртуальное окружение. Убедитесь, что установлены все зависимости из **requirements.txt**.
 
-Выполнить команду в основной директории проекта: `python scripts/additional/ip_analyst-list-IPServices.py`
+1. Создать [скрипт-клиент](https://github.com/FatNik329/MikroTik-ARMA/blob/master/scripts/additional/ip_analyst/ip_analyst-ExampleScript.py);
+2. Указать параметры обработки (YAML конфигурация или в скрипте);
+3. Запуск скрипта-клиента (в основной директории проекта): `python scripts/additional/ip_analyst-list-IPServices.py`
 
 **Пример исполнения**:
 ```
