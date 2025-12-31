@@ -22,6 +22,7 @@
     - [lm_sensors ‐ мониторинг температурных показателей](https://github.com/FatNik329/MikroTik-ARMA/wiki/lm_sensors-%E2%80%90-%D0%BC%D0%BE%D0%BD%D0%B8%D1%82%D0%BE%D1%80%D0%B8%D0%BD%D0%B3-%D1%82%D0%B5%D0%BC%D0%BF%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%BD%D1%8B%D1%85-%D0%BF%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D1%82%D0%B5%D0%BB%D0%B5%D0%B9)
     - [get_asn_mmdb ‐ получение MMDB базы](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_asn_mmdb-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-MMDB-%D0%B1%D0%B0%D0%B7%D1%8B)
     - [yaml_to_txt ‐ конвертер results‐dns](https://github.com/FatNik329/MikroTik-ARMA/wiki/yaml_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-results%E2%80%90dns)
+    - [json_to_txt ‐ конвертер JSON в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/json_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-JSON-%D0%B2-TXT)
 - **Описание группы maintenance (обслуживающий функционал)**
     - [logs_rotate - ротация логов](https://github.com/FatNik329/MikroTik-ARMA/wiki/logs_rotate-%E2%80%90-%D1%80%D0%BE%D1%82%D0%B0%D1%86%D0%B8%D1%8F-%D0%BB%D0%BE%D0%B3%D0%BE%D0%B2)
 - **Описание группы helper (дополнительный функционал)**
