@@ -32,7 +32,7 @@
 
 ## Структура входных данных
 Поддерживаемые форматы (файлы) JSON:
-1. Формат *-report.json (от ip_analyst-*.py):
+1. Формат \*-report.json (от [ip_analyst-\*.py](https://github.com/FatNik329/MikroTik-ARMA/wiki/ip_analyst-%E2%80%90-%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D1%82%D0%B8%D0%BA-IP-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%D0%BE%D0%B2)):
 ```json
 {
     "asn_hierarchy": [
@@ -54,7 +54,7 @@
 }
 ```
 
-2. Формат results-as.json (от fetch_as_prefixes.py):
+2. Формат results-as.json (от [fetch_as_prefixes.py](https://github.com/FatNik329/MikroTik-ARMA/wiki/fetch_as_prefixes-%E2%80%90--%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%80%D0%B5%D1%84%D0%B8%D0%BA%D1%81%D0%BE%D0%B2-%D1%81%D0%B5%D1%82%D0%B5%D0%B9-ASN)):
 ```json
 {
     "as_data": {
