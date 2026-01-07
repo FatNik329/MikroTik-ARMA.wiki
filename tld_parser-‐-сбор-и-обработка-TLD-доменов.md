@@ -2,24 +2,34 @@
 
 Скрипт **tld_parser** - предназначен для автоматического сбора, обработки и систематизации списка всех доменов верхнего уровня [TLD](https://ru.wikipedia.org/wiki/%D0%94%D0%BE%D0%BC%D0%B5%D0%BD_%D0%B2%D0%B5%D1%80%D1%85%D0%BD%D0%B5%D0%B3%D0%BE_%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D1%8F) с официального реестра [IANA](https://www.iana.org/domains/root/db).
 
-> [!note]
+> [!NOTE]
 >
 > Скрипт относится к функционалу уровня additional - дополнительный. Предназначен для автоматизации процесса получения списка TLD доменов и генерации шаблонов по которым будет формироваться список TLD доменов. Является вспомогательным компонентом системы MikroTik-ARMA и предназначен для работы в связке с другими [модулями](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2) системы и её выходящими данными.
 
 ## **Функционал**
-
-* Скачивание актуального списка TLD с сайта iana.org
-* Парсинг HTML и извлечение доменных имен
+* Скачивание актуального списка TLD с сайта [IANA.org](https://www.iana.org)
+* Парсинг HTML/TXT и извлечение доменных имен
 * Инкрементальное сохранение доменов с сортировкой
 * Генерация YAML-шаблонов для каждого TLD домена
 * Автоматическая обработка IDN-доменов (Punycode конвертация)
 
+## **Параметры и структура конфигурации**
+Настройки скрипта указываются через параметры в скрипте:
+```python
+# ========== КОНФИГУРАЦИЯ ==========
+INPUT_FILE_TLD = "configs/AddressLists/TLD-ALL-list/Template/tld_database"  # Источник данных (iana.org), файл - создаётся при скачивании из источника
+OUTPUT_FILE_TLD = "configs/AddressLists/TLD-ALL-list/Template/tld_domains.txt"   # Выходной TXT файл - создаётся при парсинге
+DOWNLOAD_URL = "https://data.iana.org/TLD/tlds-alpha-by-domain.txt"  # URL для скачивания TLD
+#Источники данных TLD:
+#HTML -> https://www.iana.org/domains/root/db
+#TXT -> https://data.iana.org/TLD/tlds-alpha-by-domain.txt
+TEMPLATE_DIR_YAML = "configs/AddressLists/TLD-ALL-list/DNS" # Путь сохранения YAML шаблонов
+```
 
-## **Структура конфигурации**
 ```text
 configs/AddressLists/TLD-list/
 ├── Template/
-│   ├── tld_database.html      # Скачанный HTML файл
+│   ├── tld_database.html      # Скачанный HTML/TXT файл
 │   └── tld_domains.txt        # Обработанный список TLD
 └── DNS/                       # YAML шаблоны для каждого TLD
     ├── aaa.yaml
@@ -30,9 +40,12 @@ configs/AddressLists/TLD-list/
 
 ## **Структура входных данных**
 
-* **Источник**: https://www.iana.org/domains/root/db
-* **Формат**: HTML страница со списком TLD
-* **Паттерн поиска**: `<span class="domain tld"><a href="...">(.домен)</a></span>`
+* **Источник данных**: IANA.org
+  - HTML: ``https://www.iana.org/domains/root/db``
+  - TXT: ``https://data.iana.org/TLD/tlds-alpha-by-domain.txt``
+* **Формат данных**: 
+  - HTML: страница со списком TLD
+  - TXT: текстовый файл со списком TLD
 
 ## **Структура выходных данных**
 
@@ -46,21 +59,30 @@ configs/AddressLists/TLD-list/
 ```
 
 **2. YAML шаблоны:**
+
+Пример: aaa.yaml
 ```yaml
-# Пример: aaa.yaml
+#.aaa
 target_domains:
-  - .aaa
+- .aaa
+```
+
+Пример: xn--p1ai.yaml
+```yaml
+#.рф
+target_domains:
+- .xn--p1ai
 ```
 
 **3. Логи исполнения хранятся:** `logs/additional/tld_parser/tld_parser.log`
 
 ## **Запуск**
 
-> [!important]
+> [!IMPORTANT]
 >
 > Перед запуском активировать виртуальное окружение. Убедитесь, что установлены все зависимости из requirements.txt.
 
-Выполнить команду в основной директории проекта: `python scripts/additional/tld_parser.py`
+Выполнить команду в основной директории проекта: `python scripts/additional/utils/tld_parser.py`
 
 Пример исполнения:
 ```shell session
