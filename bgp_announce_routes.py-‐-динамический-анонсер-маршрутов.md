@@ -4,7 +4,7 @@
 
 > [!TIP]
 >
-> **ExaBGP** - это BGP-демон, написанный на Python, который позволяет программно управлять BGP-сессиями и маршрутами. Данный **README** покрывает все основные аспекты использования и взаимодействие архитектуры. Однако, для более подробного ознакомления с функционалом и понимания ExaBGP -\> [оф. страница](https://github.com/Exa-Networks/exabgp) и [документация](https://github.com/Exa-Networks/exabgp/wiki) проекта.
+> **ExaBGP** - это BGP-демон, написанный на Python, который позволяет программно управлять BGP-сессиями и маршрутами. Данный **README** покрывает все основные аспекты использования и взаимодействие архитектуры. Для более подробного ознакомления с функционалом и понимания ExaBGP -\> [оф. страница](https://github.com/Exa-Networks/exabgp) и [документация](https://github.com/Exa-Networks/exabgp/wiki) проекта.
 
 > [!WARNING]
 >
@@ -234,6 +234,15 @@ DEFAULT_CONFIG = {
 2. **Поддержка IPv4** (на IPv6 не проверялось);
 3. **Автоматическая нормализация** (добавление /32 если маска отсутствует);
 4. **Игнорирование пустых строк** и комментариев.
+
+> [!TIP]
+>
+> Генерировать TXT можно следующими инструментами:
+> - [yaml_to_txt ‐ конвертер YAML в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/yaml_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-YAML-%D0%B2-TXT)
+>
+> - [json_to_txt ‐ конвертер JSON в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/json_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-JSON-%D0%B2-TXT)
+>
+> - [getting_saving_addressLists ‐ выгрузчик адрес‐листов](https://github.com/FatNik329/MikroTik-ARMA/wiki/getting_saving_addressLists-%E2%80%90-%D0%B2%D1%8B%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%E2%80%90%D0%BB%D0%B8%D1%81%D1%82%D0%BE%D0%B2)
 
 ## Структура выходных данных
 
