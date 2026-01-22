@@ -2,6 +2,12 @@
 
 `gen_filter_forwarding` - предназначен для генерации TXT-файлов с доменными именами (2-го уровня) и соответствующими DNS-серверами в формате, совместимом с сервисом **dnscrypt-proxy**. В качестве источника данных используются один из генерируемых YAML файлов (`filter-results-dns-catsort.yaml`) проекта **MikroTik-ARMA**.
 
+
+> [!WARNING]
+> dnscrypt-proxy **никогда** [не кэширует Forwarding запросы](https://github.com/DNSCrypt/dnscrypt-proxy/wiki/Forwarding#forwarding-and-caching). 
+> 
+> Следует учитывать, если запросы пересылаются на **внешние** DNS сервера (`"default_dns_servers"`, `"dns_overrides"`), а не на локальные.
+
 ## Функционал
 
 * **Чтение YAML-файлов** со структурой категорий доменов (`filter-results-dns-catsort.yaml`);
