@@ -328,7 +328,7 @@ Health-check эндпоинт предоставляет следующие ме
 1. Создать FIFO-файл: `mkfifo /tmp/example_dir_fifo/example_fifo` ;
 2. Выдать права для чтения и записи данных в файл/ы FIFO;
 3. Указать путь до FIFO файла или директорию (где находятся FIFO файлы) в конфигурации скрипта (`pipe_path`);
-4. Запустить скрипт-коллектор **dns_logs_collector.[y** ;
+4. Запустить скрипт-коллектор **dns_logs_collector.py** ;
 5. Запустить DNS сервис (прим. dnscrypt, dnsmasq, ...).
 
 **Пример вывода исполнения скрипта**:
@@ -429,3 +429,92 @@ format = 'ltsv'                                         # <-- Формат ло�
 
 #...
 ```
+
+#### dnsmasq
+
+Пример конфигурационного файла dnsmasq (`*.conf`) настройки записи запросов в pipe:
+
+```bash
+# For debugging purposes, log each DNS query as it passes through
+# dnsmasq.
+#Enable logs queries
+log-queries
+
+#Path to log writes
+log-facility=/tmp/example_dns_queries/dns_queries.pipe
+
+#Enable asynchronous logging and optionally set the limit on the number of lines which will be queued by dnsmasq when writing to the syslog is slow. Dnsmasq can log asynchronously: this allows it to continue functioning without being blocked by syslog, and allows syslog to use dnsmasq for DNS queries without risking deadlock. If the queue of log-lines becomes full, dnsmasq will log the overflow, and the number of messages lost. The default queue length is 5, a sane value would be 5-25, and a maximum limit of 100 is imposed.
+log-async=100
+
+#...
+```
+
+> [!IMPORTANT]
+> dnsmasq полноценной поддержки записи в pipe **не** предусматривает.
+>
+> Перед применением конфигурации dnsmasq **необходимо** (для избегания блокировки pipe):
+>
+> 1. Cкрипт коллектор (**dns_logs_collector** настроен на чтение данных из FIFO файла (параметр `pipe_path` );
+> 2. Запустить скрипт коллектор (**dns_logs_collector**);
+> 3. Запустить **dnsmasq**.
+
+## Плагинная система
+
+### Описание
+Плагин в контексте коллектора DNS логов - программный модуль, обеспечивает поддержку конкретного DNS сервиса (например, dnscrypt-proxy, dnsmasq, AdGuard Home и других). 
+
+Плагины решают ключевую задачу: трансформацию разнородных логов в единый стандартизированный формат (в рамках системы **MikroTik-ARMA**).
+
+Разные DNS сервисы:
+- Используют разные форматы логов (TSV, LTSV, JSON, plain text);
+- По-разному записывают временные метки;
+- Используют индивидуальную терминологию для статусов ответов;
+- Содержат специфичные поля.
+
+Плагин:
+- Распознаёт строки лога своего DNS сервиса
+- Извлекает ключевую информацию (клиент, домен, тип запроса, статус ответа)
+- Нормализует данные (приводит к единому формату времени, статусам)
+- Обогащает запись служебной информацией (метаданные сервиса)
+- Передаёт результат в коллектор для сохранения
+
+
+### **Загрузка и обнаружение плагинов**
+
+#### **Автоматическое обнаружение**
+
+При запуске коллектор автоматически сканирует директорию `core/plugins/dns_collect/` и загружает все файлы, соответствующие шаблону `*_logs.py`.
+
+#### Выборочная загрузка плагинов
+Скрипт поддерживает выборочную загрузку плагинов через конфигурационный параметр ``enabled_plugins``:
+
+```python
+"plugins": {
+    "directory": "core/plugins/dns_collect",
+    "enabled_plugins": ["dnscrypt", "dnsmasq", ...],  # Загружаются только указанные плагины
+    "plugin_suffix": "_logs.py"
+}
+```
+
+**Если ``enabled_plugins`` пуст или не указан, загружаются все найденные плагины.**
+
+> [!NOTE]
+> При последовательной обработке каждая строка лога проверяется всеми загруженными плагинами. Чем больше плагинов загружено, тем выше нагрузка на систему.
+
+Дополнительный пример:
+```python
+enabled_plugins = ["dnsmasq"] # Загрузит только плагин dnsmasq
+enabled_plugins = []          # Загрузит ВСЕ найденные плагины
+```
+
+> [!TIP]
+> Использовать только те плагины, которые соответствуют реально используемым DNS сервисам в инфраструктуре.
+
+### Свобода разработки
+Плагины - это открытая для творчества область.
+
+Содержание в скриптах-плагинах ([dnscrypt_logs.py](https://github.com/FatNik329/MikroTik-ARMA/blob/master/core/plugins/dns_collect/dnscrypt_logs.py), [dnsmasq_logs.py](https://github.com/FatNik329/MikroTik-ARMA/blob/master/core/plugins/dns_collect/dnsmasq_logs.py)) - это рабочие примеры реализации, а не жёсткий стандарт.
+
+- Можно создавать свои плагины для любых DNS сервисов;
+- Можно дорабатывать существующие плагины - улучшать парсинг, добавлять новые поля, оптимизировать регулярные выражения;
+- Можно делиться решениями - если реализовали поддержку нового сервиса или улучшили существующий плагин.
