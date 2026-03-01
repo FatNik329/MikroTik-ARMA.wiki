@@ -158,12 +158,10 @@ categories:
 
 | **Attribute** | **Description** | **Example** |
 |---------------|-----------------|-------------|
-| `network` | The IP address range in CIDR notation. | `104.23.0.0/19` |
 | `asn` | The Autonomous System Number. | `132892` |
-| `country_code` | The two-letter ISO 3166-1 alpha-2 country code where the ASN is registered. | `US` |
-| `name` | The short name of the ASN. | `CLOUDFLARE` |
 | `org` | The name of the organization that owns the ASN. | `Cloudflare, Inc.` |
-| `domain` | The domain name of the organization. | `cloudflare.com` |
+| `country_code` | The two-letter ISO 3166-1 alpha-2 country code where the ASN is registered. | `US` |
+
 
 **Рекомендации:**
 
