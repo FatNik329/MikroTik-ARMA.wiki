@@ -56,7 +56,7 @@ converter_add_list:
 output-data/
 └── <имя_списка>/                 # Russian-Domain, Blocked-List, ExampleList
     ├── DNS/
-    │   ├── Категория-1-dnsForward.rsc  # Файл с доменами для IPv4
+    │   ├── Категория-1-dnsForward.rsc  # Файл с правилами DNS Forwarder
     │   ├── Категория-1-domains-v4.rsc  # Файл с доменами для IPv4
     │   ├── Категория-1-domains-v6.rsc  # Файл с доменами для IPv6
     │   ├── Категория-1-ipv4.rsc        # Файл с IPv4-адресами для категории
