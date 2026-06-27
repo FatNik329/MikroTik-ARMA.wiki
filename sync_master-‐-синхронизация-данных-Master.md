@@ -96,6 +96,7 @@ addressList:
 output-data/
 ├── ExampleList/
 │   ├── DNS/
+│   │   ├── TemplateExample--dnsForward.rsc
 │   │   ├── TemplateExample-domains-v4.rsc
 │   │   ├── TemplateExample-domains-v6.rsc
 │   │   ├── TemplateExample-ipv4.rsc
@@ -112,7 +113,7 @@ output-data/
     ...
 ```
 Краткое описание директорий ***output-data/{list_name}/\**** :
-1. **DNS** - директория содержащая обработанные данные (raw-data) с DNS доменами и IP;
+1. **DNS** - директория содержащая обработанные данные (raw-data) с DNS доменами, IP доменов и DNS Forwarder правила;
 2. **AS** - директория содержащая обработанные данные (raw-data) с префиксами ASN;
 3. **Custom** - директория для кастомных правил (AddressList). **Предназначена для обработки данных скриптов из дополнительного функционала**, или данных которые составлены ручным способом. Наименование файлов в данной директории - не принципиально.
 
@@ -126,11 +127,15 @@ output-data/
 
 | Режим         | Обрабатываемые файлы                       |
 | ------------- |:------------------------------------------:|
+| dns-fwd       | DNS/*-dnsForward.rsc                       |
 | domains       | DNS/*-domains-v4.rsc, DNS/*-domains-v6.rsc |
 | ips           | DNS/*-ipv4.rsc, DNS/*-ipv6.rsc             |
 | asn           | AS/*-ipv4.rsc, AS/*-ipv6.rsc               |
 | dom-asn       | Все из domains + asn                       |
 | ips-asn       | Все из ips + asn                           |
+
+> [!NOTE]
+> Функционал [DNS Forwarders](https://help.mikrotik.com/docs/spaces/ROS/pages/37748767/DNS#DNS-Forwarders) имеется на RouterOS 7. В связи с этим в скрипте реализована проверка на устройстве (MikroTik) установленной версии ОС.
 
 Стоит иметь ввиду, что параметры из ***configs/config.yaml***:
 ```yaml
@@ -141,7 +146,7 @@ sync_master:
 ```
 Также, влияют на то какие файлы будут обработаны в выбранном режиме.
 
-### Выбор режима синхронизации domains/ips
+### Выбор режима синхронизации domains/ips/dns-fwd
 #### Режим "domains"
 - Нагрузка на HDD: низкая (доменов значительно меньше, чем IP-адресов)
 - Нагрузка на CPU: высокая (требуется периодический DNS-резолвинг доменов)
@@ -166,6 +171,9 @@ sync_master:
  - Частота обновления данных на всех этапах составления списка (хранение старых доменов/ip, количество префиксов, частота исполнения скриптов синхронизации)
 
 ## Запуск
+> [!IMPORTANT]
+> Перед запуском активировать виртуальное окружение. Убедитесь, что установлены все зависимости из requirements.txt.
+
 Скрипт имеет следующие аргументы для запуска из консоли:
 ```bash
 # Синхронизация только определенного режима
@@ -181,7 +189,11 @@ python scripts/base/sync_master.py --dry-run
 python scripts/base/sync_master.py --mode-run ips-asn --list-name ExampleList --dry-run
 ```
 
-Пример запуска скрипта: ``python scripts/base/sync_master.py``:
+Пример простого запуска скрипта: ``python scripts/base/sync_master.py``:
+
+Вывод исполнения:
+> [!NOTE]
+> Может иметь отличия от действующей реализации.
 ```shell
 2025-09-05 04:00:19 - INFO -
 ===== Запуск sync_master.py - синхронизация Master устройств =====
