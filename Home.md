@@ -27,11 +27,13 @@
     - [yaml_to_txt ‐ конвертер YAML в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/yaml_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-YAML-%D0%B2-TXT)
     - [json_to_txt ‐ конвертер JSON в TXT](https://github.com/FatNik329/MikroTik-ARMA/wiki/json_to_txt-%E2%80%90-%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D1%80%D1%82%D0%B5%D1%80-JSON-%D0%B2-TXT)
     - [gen_filter_forwarding ‐ генератор Forwarding файлов dnscrypt proxy](https://github.com/FatNik329/MikroTik-ARMA/wiki/gen_filter_forwarding-%E2%80%90-%D0%B3%D0%B5%D0%BD%D0%B5%D1%80%D0%B0%D1%82%D0%BE%D1%80-Forwarding-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2-dnscrypt-proxy)
+    - [ip_comparator ‐ поиск пересечений и вхождений](https://github.com/FatNik329/MikroTik-ARMA/wiki/ip_comparator-%E2%80%90-%D0%BF%D0%BE%D0%B8%D1%81%D0%BA-%D0%BF%D0%B5%D1%80%D0%B5%D1%81%D0%B5%D1%87%D0%B5%D0%BD%D0%B8%D0%B9-%D0%B8-%D0%B2%D1%85%D0%BE%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B9)
 - **Описание группы maintenance (обслуживающий функционал)**
     - [logs_rotate - ротация логов](https://github.com/FatNik329/MikroTik-ARMA/wiki/logs_rotate-%E2%80%90-%D1%80%D0%BE%D1%82%D0%B0%D1%86%D0%B8%D1%8F-%D0%BB%D0%BE%D0%B3%D0%BE%D0%B2)
 - **Описание группы helper (вспомогательный функционал)**
     - [actions_ARMA_List - управление Address Lists](https://github.com/FatNik329/MikroTik-ARMA/wiki/actions_ARMA_List-%E2%80%90-%D1%83%D0%BF%D1%80%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5-Address-Lists)
     - [getting_saving_addressLists ‐ выгрузчик адрес‐листов](https://github.com/FatNik329/MikroTik-ARMA/wiki/getting_saving_addressLists-%E2%80%90-%D0%B2%D1%8B%D0%B3%D1%80%D1%83%D0%B7%D1%87%D0%B8%D0%BA-%D0%B0%D0%B4%D1%80%D0%B5%D1%81%E2%80%90%D0%BB%D0%B8%D1%81%D1%82%D0%BE%D0%B2)
+    - [clean_results_dns ‐ очистка файлов results‐dns](https://github.com/FatNik329/MikroTik-ARMA/wiki/clean_results_dns-%E2%80%90-%D0%BE%D1%87%D0%B8%D1%81%D1%82%D0%BA%D0%B0-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2-results%E2%80%90dns)
 - **Описание группы daemon (фоновые сервисы)**
     - [bgp_announce_routes ‐ динамический анонсер маршрутов](https://github.com/FatNik329/MikroTik-ARMA/wiki/bgp_announce_routes.py-%E2%80%90-%D0%B4%D0%B8%D0%BD%D0%B0%D0%BC%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9-%D0%B0%D0%BD%D0%BE%D0%BD%D1%81%D0%B5%D1%80-%D0%BC%D0%B0%D1%80%D1%88%D1%80%D1%83%D1%82%D0%BE%D0%B2)
     - [dns_logs_collector ‐ коллектор логов DNS сервисов](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_logs_collector-%E2%80%90-%D0%BA%D0%BE%D0%BB%D0%BB%D0%B5%D0%BA%D1%82%D0%BE%D1%80-%D0%BB%D0%BE%D0%B3%D0%BE%D0%B2-DNS-%D1%81%D0%B5%D1%80%D0%B2%D0%B8%D1%81%D0%BE%D0%B2)
