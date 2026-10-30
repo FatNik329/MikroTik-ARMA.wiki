@@ -91,39 +91,44 @@ categories:
     - test.com
 ```
 
-Выходной файл `filter-results-dns-catsort.yaml` - активируется через параметр `'domains_catsort'`:
+Выходной файл `filter-results-dns-catsort.yaml` - активируется через параметр `'domains_catsort'`. Производный (вторичный) файл, который создаётся на основе основного filter-results-dns.yaml. Его задача — сгруппировать домены по registrable-домену (eTLD+1) с сохранением дат добавления. Генерируется файл в выходной директории `'output_file'`, рядом с основным файлом: {stem}-catsort.yaml.
+
+Состоит из следующей :
 ```yaml
 meta:
-  generated_at: '2025-11-11 13:30:28'
-  dns_servers:
-  - 127.0.0.1
-  timeout: 3
+  generated_at: "..."        # время создания файла
+  last_updated: "..."        # время обновления в последний раз
   update_mode: incremental
   skip_duplicates: true
-  last_updated: '2025-12-31 05:10:28'
   statistics:
-    total_categories: 225
-    total_domains: 16844
-    categories_breakdown:
-      cc: 53
-      com: 6985
-      ru: 4576
-      ...
-  com:
+    total_categories: N
+    total_domains: N
+    total_domains_l2: N      # число registrable-доменов
+    categories_breakdown: {...}
+
+categories:
+  <категория>:
     domains:
-      ahagamecenter.com:
-      - aha-lp-static.ahagamecenter.com
-      - ee1-api.ahagamecenter.com
-      - static.ahagamecenter.com
-      ahcdn.com:
-      - hclips.ahcdn.com
-      - ip163199965.ahcdn.com
-      - ip166475201.ahcdn.com
-      - ip166476139.ahcdn.com
+      <registrable-домен>:
+        _date_added: "YYYY-MM-DD"      # дата добавления домена
+        <субдомен>: "YYYY-MM-DD"       # дата добавления субдомена
+        ...
       ...
 ...
 ```
-Основным отличием от предыдущего типа файла результатов (`filter-results-dns.yaml`) является агрегация субдоменов по 2-му уровню, т.е. все субдомены, что принадлежат к домену, напр. _**example.com**_ будут отнесены к нему (при их наличии в исходных данных, естественно). Генерируется файл в выходной директории `'output_file'`.
+
+Ключевые моменты:
+- **Ключ** - registrable-домен (eTLD+1), определённый через tldextract по Public Suffix List. Например, mega.co.nz, amazon.com.au, yandex.com.am.
+- **Значение** - словарь: служебный _date_added (дата первого появления самого домена) + субдомены с их датами первого появления.
+- **Даты перманентны**: при пересоздании файла существующие даты не перезаписываются, новым доменам/субдоменам ставится текущая дата.
+- **Домены**, которые не удалось разобрать (например, a750.d), пропускаются с warning.
+- **Субдомены** - только те, что строго глубже registrable-домена (сам registrable-домен в субдомены не дублируется).
+
+> [!WARNING]
+> Дата добавления домена и субдомена фиксируется ровно в тот момент, когда данный скрипт обработал исходные файлы (results-dns.yaml), он не использует данные о времени из исходных файлов.
+
+> [!TIP]
+> Данная структура файлов (Catsort) может быть обработана (отфильтрована, обогащена) скриптом [enrich‐catsort‐domains ‐ обогащение отсортированных доменов](https://github.com/FatNik329/MikroTik-ARMA/wiki/enrich%E2%80%90catsort%E2%80%90domains-%E2%80%90-%D0%BE%D0%B1%D0%BE%D0%B3%D0%B0%D1%89%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BE%D1%82%D1%81%D0%BE%D1%80%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%BD%D1%8B%D1%85-%D0%B4%D0%BE%D0%BC%D0%B5%D0%BD%D0%BE%D0%B2)
 
 ## Запуск
 > [!IMPORTANT]
