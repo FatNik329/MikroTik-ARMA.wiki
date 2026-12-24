@@ -1,5 +1,3 @@
-# update_project.py - обновлятор MikroTik-ARMA
-
 ## Назначение
 
 `scripts/helper/update_project.py` - вспомогательная утилита для обновления файлов MikroTik-ARMA из опубликованного GitHub-релиза по правилам `project-manifest.yaml`. Она предназначена для перехода с версии < 1.0.0 и последующих обновлений по мере выхода релизов.
