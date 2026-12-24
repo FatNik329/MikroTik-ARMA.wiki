@@ -1,236 +1,269 @@
 ## Назначение
-**converter_addressLists** является модулем конвейера обработки данных. Его задача - преобразование необработанных структурированных данных (**raw-data**) доменных имён (**DNS**) и автономных систем (**ASN**), а также, DNS Forwarders (DNS Fwd) правила в готовые для импорта конфигурационные файлы (**RSC**) для Address List устройств **MikroTik**.
+**converter_addressLists.py** - модуль базового конвейера, который преобразует необработанные структурированные данные (**raw-data**) о доменных именах (**DNS**), IP-адресах и автономных системах (**ASN**) в готовые для импорта конфигурационные файлы (**RSC**) для Address List устройств **MikroTik**, а также формирует правила DNS Forwarders (`type=FWD`).
+
+Место модуля в базовой цепочке:
+
+```
+dns_fwd.py            → raw-data/<list>/DNS/results-dns.yaml ┐
+fetch_as_prefixes.py  → raw-data/<list>/AS/results-as.json   ┴→ converter_addressLists.py
+                             → output-data/<list>/DNS/*.rsc и output-data/<list>/AS/*.rsc
+                             → sync_master.py (загрузка на MikroTik)
+```
+
+Скрипт не обращается к MikroTik и в штатном режиме работает только с файлами проекта (сетевое обращение возможно лишь в tldextract-фолбэке при обновлении PSL, см. раздел про DNS Forwarders).
 
 ## Функционал
-1. **Чтение и парсинг входных данных**:
-   - Загрузка YAML-файлов с DNS-данными (**results-dns.yaml**);
-   - Загрузка JSON-файлов с ASN-данными (**results-as.json**).
+1. **Чтение и разбор входных данных**:
+   - `raw-data/<list_name>/DNS/results-dns.yaml` - домены по категориям с их IPv4/IPv6 адресами;
+   - `raw-data/<list_name>/AS/results-as.json` - префиксы ASN (результат `fetch_as_prefixes.py`).
 2. **Валидация и фильтрация**:
-   - Проверка корректности IP-адресов (IPv4/IPv6) и CIDR-префиксов;
-   - Отсеивание невалидных записей с записью в лог;
-   - Обработка доменных имен (IDN);
-   - Транслитерация кириллических символов в комментариях для лучшей читаемости в интерфейсе MikroTik (например, компания.рф -> kompaniya.rf (xn--80atjc.xn--p1ai)
+   - проверка корректности IP-адресов (`ip_address`) и наличия `/`/`:` в префиксах;
+   - обработка IDN-доменов: транслитерация в комментарии (домен остаётся в punycode, а в комментарий попадает читаемое `idn_name`);
+   - выбор, какие группы файлов генерировать (`settings_gen`).
 3. **Генерация конфигурации MikroTik**:
-   - Создание .rsc-файлов с командами для разделов ``/ip firewall address-list`` и ``/ipv6 firewall address-list``.
-   - Формирование понятных комментариев к каждой записи, указывающих на источник (категорию, домен или номер AS).
+   - `.rsc`-файлы с командами для `/ip firewall address-list` и `/ipv6 firewall address-list`;
+   - комментарии к записям с указанием категории, домена или номера AS;
+   - отдельные файлы DNS Forwarders для `/ip dns static`.
 4. **Кэширование комментариев**:
-   - Сохранение сгенерированных комментариев в кэш-файлы для последующих запусков;
-   - Предотвращение "мигания" (изменения) комментариев в уже импортированных списках на роутере при обновлении данных.
-5. **Дедупликация записей**:
-   - Механизм поиска и удаления дублирующихся IP-адресов и доменов в пределах одного списка;
-   - Сохранение первой найденной записи и удаление последующих дубликатов (критично для корректной работы синхронизации Firewall).
-6. **Управление через конфигурацию**:
-   - Возможность точечного отключения генерации IP файлов, доменов или ASN через главный конфиг (***configs/config.yaml***).
-7. **Логирование и статистика**:
-   - Запись этапов работы, предупреждений и ошибок в лог-файл и вывод в консоль;
-   - Формирование итоговой статистики по обработанным данным и найденным дубликатам.
+   - сохранение комментариев в `cache/converter_addressLists/<list_name>.json` с метаданными и TTL;
+   - предотвращение «мигания» комментариев в уже импортированных списках при обновлении данных.
+5. **Дедупликация записей** в пределах одного адрес-листа (отдельно для доменов v4, доменов v6, IPv4 и IPv6, с объединением источников DNS и AS для IP).
+6. **Логирование и статистика** в `logs/base/converter_addressLists/converter_addressLists.log` и консоль.
 
 ## Структура конфигурации
-Настройки скрипта задаются в файле ***configs/config.yaml*** в секции ``converter_add_list``:
 
-Структура ***configs/config.yaml***:
+Актуальный способ задания параметров - модульный файл **`configs/modules/base/converter_addressLists.yaml`**. Для скрипта без дефиса в имени модульный файл имеет **плоскую** структуру: его ключи верхнего уровня и есть параметры скрипта.
+
+Скрипт читает конфигурацию через менеджер конфигурации `core/maintenance/config_manager.py`:
+- базой служит секция `converter_addressLists` файла `configs/config.yaml` (поддерживается для совместимости);
+- поверх неё накладывается содержимое `configs/modules/**/converter_addressLists.yaml` (поиск по имени файла), вложенные словари объединяются, скаляры и списки заменяются целиком.
+
+При установке `setup.sh` копирует `configs/example-configs/modules/base/converter_addressLists.yaml.example` в `configs/modules/base/converter_addressLists.yaml`, только если такого файла ещё нет. Пример - иллюстративный, его нужно править под свои списки и пути (см. предупреждения ниже).
+
+### Пример конфигурации (фактически ожидаемая схема)
+
 ```yaml
-converter_add_list:
+# configs/modules/base/converter_addressLists.yaml
 
-  logging:                    # Настройки логирования
-    log_level: "INFO"         ## Уровень детализации логов: DEBUG, INFO, WARNING, ERROR, CRITICAL
+log_level: "INFO"                # читается только ключ верхнего уровня: DEBUG, INFO, WARNING, ERROR, CRITICAL
 
-  list_name: ["Example Lists1", "..."]  ## Обработка конкретных Address Lists
-  path_to_public_suffix: "raw-data/path/to/public_suffix_list.dat" ## none - не указывать файл (используются заложенные значения из скрипта). Путь до Public Suffix (используется при генерации DNS Forwarders)
-  
-  settings_gen:                # Настройки генерации файлов *.rsc
-    skip_domains: false        ## Пропустить генерацию файлов с доменами (true/false)
-    skip_ips: false            ## Пропустить генерацию файлов с IP на основе доменных имён (true/false)
-    skip_asn: false            ## Пропустить генерацию файлов с AS префиксами (true/false)
-    skip_dnsFWD: false            ## Пропустить генерацию файлов DNS Forwarder (true/false)
-    max_private_components: 2     ## Ограничить до 2 компонентов перед PRIVATE суффиксом
-    merge_private_suffixes: true  ## Использовать только PRIVATE суффикс при генерации
+list_name:                       # какие каталоги raw-data обрабатывать, [] или отсутствие ключа - все каталоги
+  - "ExampleList"
 
-  cache_sett:                  # Настройки кэша
-    ttl: 7                     ## Время актуальности кэша (дни) = 7 дней
+path_to_public_suffix: "raw-data/path/to/public_suffix_list.dat"   # файл PSL для DNS Forwarders
+
+settings_gen:                    # настройки генерации *.rsc
+  skip_domains: false            # не генерировать *-domains-v4/-v6.rsc
+  skip_ips:                      # ОБЯЗАТЕЛЬНО словарь, а не true/false
+    ipv4: false                  # не генерировать *-ipv4.rsc
+    ipv6: false                  # не генерировать *-ipv6.rsc
+  skip_asn: false                # не обрабатывать results-as.json и не генерировать AS/*.rsc
+  skip_dnsFWD: false             # не генерировать *-dnsForward.rsc
+  max_private_components: 4      # действует только для PRIVATE-суффиксов, по умолчанию в коде - 4
+  merge_private_suffixes: false  # true - использовать только PRIVATE-суффикс, по умолчанию в коде - false
+
+cache_sett:                      # кэш комментариев
+  ttl: 7                         # время жизни кэша, дней (по умолчанию 7)
 ```
 
-## Структура выходных данных
-Скрипт создает древовидную структуру файлов и директорий в ***output-data/***.
+### Параметры
+
+| Ключ | Тип | Значение по умолчанию в коде | Описание |
+|---|---|---|---|
+| `log_level` | строка | `"INFO"` | Уровень логирования. Читается из корня конфига. |
+| `list_name` | список строк | `[]` | Имена подкаталогов `raw-data/`, которые нужно обработать. Пустой список - обрабатываются все каталоги `raw-data/*`. Это не выборка из `configs/address_lists.yaml`: имена должны совпадать с именами каталогов `raw-data`. |
+| `path_to_public_suffix` | строка | `""` | Путь к файлу `public_suffix_list.dat`. Используется только для DNS Forwarders. Пустое значение или отсутствие файла включает tldextract-фолбэк (см. раздел про DNS Forwarders). |
+| `settings_gen.skip_domains` | bool | ключа нет - обязателен при наличии DNS-файла | Не генерировать `*-domains-v4.rsc` / `*-domains-v6.rsc`. Ключ читается прямым обращением `config["settings_gen"]["skip_domains"]`. |
+| `settings_gen.skip_ips.ipv4` | bool | `false` | Не собирать IPv4 доменов и не генерировать `*-ipv4.rsc`. |
+| `settings_gen.skip_ips.ipv6` | bool | `false` | Не собирать IPv6 доменов и не генерировать `*-ipv6.rsc`. |
+| `settings_gen.skip_asn` | bool | `false` | Полностью пропустить обработку `AS/results-as.json`. |
+| `settings_gen.skip_dnsFWD` | bool | `false` | Не вычислять домены 2-го уровня и не генерировать `*-dnsForward.rsc`. |
+| `settings_gen.max_private_components` | целое | `4` | Сколько последних компонентов перед PRIVATE-суффиксом оставлять при `merge_private_suffixes: false`. |
+| `settings_gen.merge_private_suffixes` | bool | `false` | `true` - для PRIVATE-суффикса брать только сам суффикс, `false` - компоненты домена до суффикса с учётом `max_private_components`. |
+| `cache_sett.ttl` | целое/число | `7` | Срок жизни кэша комментариев в днях. |
+
+> [!NOTE]
+> Значения `max_private_components: 2` и `merge_private_suffixes: true` в поставляемом примере - лишь пример переопределения. Значения по умолчанию в коде - `4` и `false`, действует то, что записано в вашем рабочем файле.
+
+Список `list_name` дополнительно проверяется на наличие в `configs/address_lists.yaml` (секция `addressList`): при отсутствии имён скрипт пишет **WARNING**, но работу не прерывает. Отсутствие самого `configs/address_lists.yaml` или секции также не является ошибкой для этого скрипта - проверка просто пропускается.
+
+## Входные данные
+
+### `raw-data/<list_name>/DNS/results-dns.yaml`
+Формируется модулем `dns_fwd.py`. Ожидаемая структура:
+
+```yaml
+categories:
+  CategoryName:                    # имя категории = имя будущей категории в именах *.rsc и комментарии
+    example.com:
+      ipv4:
+        current: ["192.0.2.10"]
+        historical:                # используются как источник IP-адресов
+          "192.0.2.10": "2026-01-01 12:00:00"
+      ipv6:
+        current: ["2001:db8::10"]
+        historical:
+          "2001:db8::10": "2026-01-01 12:00:00"
+      idn_name: "пример.рф"        # необязательно, для IDN-доменов
+```
+
+- `ipv4`/`ipv6` могут быть либо списком IP (упрощённый/устаревший вид), либо словарём с `current` и `historical`.
+- Для **IP-файлов** (`*-ipv4.rsc`, `*-ipv6.rsc`) из словаря берутся ключи **`historical`** - все исторически зафиксированные IP домена (не только `current`).
+- Наличие непустого `current` или `historical` определяет, попадёт ли домен в `*-domains-v4.rsc` / `*-domains-v6.rsc`.
+- Имя каталога `raw-data/<list_name>/` становится именем адрес-листа (`list=<list_name>`) во всех генерируемых командах.
+
+### `raw-data/<list_name>/AS/results-as.json`
+Формируется `fetch_as_prefixes.py`. Используется секция `as_data`:
+
+```json
+{
+  "as_data": {
+    "AS12345": {
+      "prefixes_v4": ["192.0.2.0/24", "198.51.100.0/24"],
+      "prefixes_v6": ["2001:db8::/32"]
+    }
+  }
+}
+```
+
+- Имя ключа `as_data` (`AS12345` и т. п.) становится именем файла и комментарием `comment="AS12345"`.
+- Префиксы с `/` (IPv4) и с `:` (IPv6) проходят простую валидацию, `prefixes_v4`/`prefixes_v6` должны быть списками строк.
+- Если `results-as.json` отсутствует, а `skip_asn: false` - в журнал пишется WARNING, DNS-часть при этом продолжает обрабатываться.
+
+## Выходные данные
+
+Дерево в `output-data/`:
+
 ```
 output-data/
-└── <имя_списка>/                 # Russian-Domain, Blocked-List, ExampleList
+└── <list_name>/
     ├── DNS/
-    │   ├── Категория-1-dnsForward.rsc  # Файл с правилами DNS Forwarder
-    │   ├── Категория-1-domains-v4.rsc  # Файл с доменами для IPv4
-    │   ├── Категория-1-domains-v6.rsc  # Файл с доменами для IPv6
-    │   ├── Категория-1-ipv4.rsc        # Файл с IPv4-адресами для категории
-    │   ├── Категория-1-ipv6.rsc        # Файл с IPv6-адресами для категории
-    │   ├── Категория-2-domains-v4.rsc
-    │   ├── Категория-2-dnsForward.rsc
-    │   └── ...
+    │   ├── <Category>-domains-v4.rsc
+    │   ├── <Category>-domains-v6.rsc
+    │   ├── <Category>-ipv4.rsc
+    │   ├── <Category>-ipv6.rsc
+    │   ├── <Category>-dnsForward.rsc
+    │   └── ... (по каждому имени категории из results-dns.yaml)
     └── AS/
-        ├── AS12345-ipv4.rsc      # Файл с IPv4-префиксами для AS12345
-        ├── AS12345-ipv6.rsc      # Файл с IPv6-префиксами для AS12345
+        ├── AS12345-ipv4.rsc
+        ├── AS12345-ipv6.rsc
         ├── AS67890-ipv4.rsc
         └── ...
 ```
 
-> [!TIP]
-> Как было отмечено в описании модуля [dns_fwd](https://github.com/FatNik329/MikroTik-ARMA/wiki/dns_fwd-%E2%80%90-%D0%B4%D0%B5%D1%82%D0%B5%D0%BA%D1%82%D0%BE%D1%80-DNS-%D0%B7%D0%B0%D0%BF%D1%80%D0%BE%D1%81%D0%BE%D0%B2#%D0%BF%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0-%D0%B8%D0%BC%D0%B5%D0%BD%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F-%D1%84%D0%B0%D0%B9%D0%BB%D0%BE%D0%B2-%D1%88%D0%B0%D0%B1%D0%BB%D0%BE%D0%BD%D0%BE%D0%B2-yaml), правильное и понятное название YAML файлов при создании шаблонов имеет важное значение "_имя файла становится значением поля Category в raw-data (раздел в который попадут все подходящие домены обрабатываемого файла, а в последствии и именем при генерации `*.rsc` файлов и категорией в комментарии)_".
+Файл создаётся только при наличии непустых данных соответствующего вида (например, `*-ipv4.rsc` - только если для категории нашёлся хотя бы один валидный IPv4-адрес, `AS12345-ipv6.rsc` - только если у AS есть `prefixes_v6`).
 
-> [!NOTE]  
-> В качестве источника данных IP адресов доменов (raw-data/\<list_name>/DNS/results-dns.yaml) скрипт использует раздел historical (исторические) т.е. все IP адреса, что были зафиксированы у домена.
+### Форматы файлов
 
-Свой лог файл исполнения скрипт хранит в ***logs/base/converter_addressLists/converter_addressLists.log*** .
-
-## Выходные данные (структура файлов)
-Генерируемые ``.rsc``-файлы имеют заданный формат для MikroTik:
-
-Пример содержимого файла с IP (IPv4) адресами доменов (***Russian-ipv4.rsc***):
+`<Category>-domains-v4.rsc`:
 ```
 /ip firewall address-list
-add address=192.0.2.1 list=Russian-Domain comment="Russian -> example.com"
-add address=203.0.113.45 list=Russian-Domain comment="Russian -> sample.domain"
-...
+add address=example.com list=ExampleList comment="Category"
+add address=xn--80atjc.xn--p1ai list=ExampleList comment="Category -> kompaniya.rf"
 ```
 
-Пример содержимого файла с IP (IPv6) адресами доменов (***Russian-ipv6.rsc***):
+`<Category>-domains-v6.rsc`:
 ```
 /ipv6 firewall address-list
-add address=2a02:6b8::2:242 list=GeoIP-Russia-Domain comment="Russian -> ya.ru"
-add address=2a02:6b8::473 list=GeoIP-Russia-Domain comment="Russian -> kinopoisk.ru"
-...
+add address=example.com list=ExampleList comment="Category"
 ```
 
-Пример содержимого файла с доменами (***Russian-domains-v4.rsc***):
+`<Category>-ipv4.rsc` (и аналогично `-ipv6.rsc` с заголовком `/ipv6 firewall address-list`):
 ```
 /ip firewall address-list
-add address=example.com list=Russian-Domain comment="Russian"
-add address=xn--80atjc.xn--p1ai list=Russian-Domain comment="Russian -> kompaniya.rf"
-...
+add address=192.0.2.10 list=ExampleList comment="Category -> example.com"
+add address=203.0.113.45 list=ExampleList comment="Category -> sample.domain"
 ```
 
-Пример содержимого файла с ASN префиксами-IPv4 (***AS12345-ipv4.rsc***):
+`AS12345-ipv4.rsc`:
 ```
 /ip firewall address-list
-add address=192.0.2.0/24 list=my_block_list comment="AS12345"
-add address=203.0.113.0/24 list=my_block_list comment="AS12345"
-...
+add address=192.0.2.0/24 list=ExampleList comment="AS12345"
+add address=198.51.100.0/24 list=ExampleList comment="AS12345"
 ```
 
-Пример содержимого файла с ASN префиксами-IPv6 (***AS12345-ipv6.rsc***):
+`AS12345-ipv6.rsc`:
 ```
 /ipv6 firewall address-list
-add address=2001:db8::/32 list=my_block_list comment="AS12345"
+add address=2001:db8::/32 list=ExampleList comment="AS12345"
 ```
 
-### Генерация DNS Forwarder файлов (``*-dnsForward.rsc``)
-Начиная с определённой версии, скрипт поддерживает генерацию файлов ``-dnsForward.rsc``. Эти файлы создаются для настройки статических DNS-записей типа FWD на роутерах MikroTik, что позволяет перенаправлять DNS-запросы для указанных доменов на специальный адрес-лист (``DNS-to-{list_name}``).
+`<Category>-dnsForward.rsc`:
+```
+/ip dns static
+add address-list=ExampleList comment="Category" forward-to=DNS-to-ExampleList match-subdomain=yes name=example.com type=FWD
+```
 
-### Принцип работы
-Для каждого домена из категории вычисляется домен второго уровня (или его эквивалент).
+Комментарии к доменам/адресам:
+- для обычных доменов в `*-domains-*.rsc` - имя категории;
+- для IDN-доменов (ключ начинается с `xn--` или задан `idn_name`) - `"<категория> -> <транслитерированное имя>"`;
+- для IP-адресов - `"<категория> -> <домен>"`;
+- для AS-префиксов - номер AS (`AS12345`).
 
-Для корректного определения домена используется [публичный список суффиксов](https://publicsuffix.org/list/public_suffix_list.dat) (Public Suffix List), который загружается из файла, указанного в параметре ``path_to_public_suffix``.
+## Генерация DNS Forwarders (`*-dnsForward.rsc`)
+
+Файлы создаются в `output-data/<list_name>/DNS/` для каждой категории, если `skip_dnsFWD: false` и во входных данных вообще есть домены: `<Category>-dnsForward.rsc`. Внутри - заголовок `/ip dns static` и строки вида:
+
+```
+add address-list=<list_name> comment="<Category>" forward-to=DNS-to-<list_name> match-subdomain=yes name=<domain> type=FWD
+```
+
+Перед генерацией для каждого домена категории вычисляется «домен 2-го уровня» (базовый суффикс):
+
+1. **Основной путь** - по файлу Public Suffix List из `path_to_public_suffix`. Скрипт читает секции `ICANN` и `PRIVATE`.
+   - Для ICANN-суффикса берётся один компонент перед суффиксом (`example.co.uk` → `example.co.uk`).
+   - Для PRIVATE-суффикса:
+     - `merge_private_suffixes: true` - возвращается только сам суффикс;
+     - `merge_private_suffixes: false` - все компоненты домена до суффикса + суффикс, если компонентов до суффикса больше `max_private_components`, берутся только последние `max_private_components` из них.
+2. **Фолбэк** - если `path_to_public_suffix` пуст, файл не найден или не удалось его разобрать, используется `tldextract` (со встроенным снимком PSL и сетевым обновлением списка, кэш - `cache/converter_addressLists/tldextract`). Это аварийный путь: корректность отнесения суффиксов к ICANN/PRIVATE в нём не гарантируется (см. предупреждение ниже).
 
 > [!IMPORTANT]
-> Для корректной работы этого функционала настоятельно рекомендуется указать актуальный файл ``public_suffix_list.dat`` в параметре ``path_to_public_suffix``. Без него скрипт будет использовать упрощённый встроенный список (двухуровневые зоны), что может привести к неверному определению доменов.
+> Для корректной классификации ICANN/PRIVATE указывайте актуальный файл `public_suffix_list.dat` в `path_to_public_suffix`. На tldextract-фолбэк (без файла PSL) полагаться для ответственной генерации не следует: различение ICANN/PRIVATE в нём недостоверно, и домены могут вырезаться неверно. Файл PSL можно получать скриптом [get_suffixList](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_suffixList-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D1%85-%D1%81%D1%83%D1%84%D1%84%D0%B8%D0%BA%D1%81%D0%BE%D0%B2-(PSL)).
 
 > [!TIP]
-> Для автоматического получения и обновления версии файла суффиксов можно использовать скрипт [get_suffixList ‐ получение публичных суффиксов (PSL)](https://github.com/FatNik329/MikroTik-ARMA/wiki/get_suffixList-%E2%80%90-%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5-%D0%BF%D1%83%D0%B1%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D1%85-%D1%81%D1%83%D1%84%D1%84%D0%B8%D0%BA%D1%81%D0%BE%D0%B2-(PSL))
-
-> [!TIP]
-> После импорта сгенерированного ``-dnsForward.rsc`` файла на роутере MikroTik убедитесь, что имеется соответствующий адрес-лист Forwarders ``DNS-to-{list_name}``, на который будут перенаправляться запросы.
-
-Генерируется один общий файл (_в директории **raw-data/{list_name}/DNS**_): ``{category}-dnsForward.rsc`` для каждой категории. В него записываются уникальные домены в формате:
-``/ip dns static add address-list={list_name} comment="{category}" forward-to=DNS-to-{list_name} match-subdomain=yes name={domain} type=FWD``
-
-Для управления этим функционалом добавлены следующие параметры в секции ``settings_gen``:
-
-``max_private_components (целое число)`` - определяет максимальное количество компонентов (частей домена, разделённых точками), которые будут взяты перед суффиксом, если домен принадлежит к PRIVATE (частной) секции Public Suffix List. Этот параметр работает только если ``merge_private_suffixes`` установлен в ``false``.
-
-Примеры работы параметра с различными значениями:
-- ``max_private_components: 1`` - домен ``sub1.sub2.sub3.example.com`` → преобразован ``sub3.example.com``
-- ``max_private_components: 2`` - домен ``sub1.sub2.sub3.example.com`` → преобразован ``sub2.sub3.example.com``
-- ``max_private_components: 3`` - домен ``sub1.sub2.sub3.example.com`` → преобразован ``sub1.sub2.sub3.example.com``
-- ``max_private_components: 4`` - домен ``sub1.sub2.sub3.sub4.example.com`` → преобразован ``sub1.sub2.sub3.sub4.example.com``
+> После импорта `*-dnsForward.rsc` на MikroTik убедитесь, что на устройстве существует адрес-лист `DNS-to-<list_name>`, на который правилами перенаправляются запросы.
 
 > [!WARNING]
->  ``max_private_components`` применяется ТОЛЬКО для ``PRIVATE`` суффиксов. Для ``ICANN`` суффиксов всегда берется 1 компонент перед суффиксом, независимо от значения max_private_components.
-
-``merge_private_suffixes (true/false)`` - управляет обработкой доменов из PRIVATE (частной) секции Public Suffix List.
-- ``true`` - включает объединение. Для домена будет использован только сам частный суффикс (например, ``my-private-cloud.co.uk``). **Это необходимо, если все поддомены должны обрабатываться одинаково и избегать чрезмерной избыточности Forwarder правил**.
-- ``false`` - выключает объединение. Будут использоваться компоненты домена до суффикса (с учётом ограничения ``max_private_components``).
+> `max_private_components` применяется **только** к PRIVATE-суффиксам. Для ICANN-суффиксов всегда берётся один компонент перед суффиксом, независимо от значения параметра. `skip_domains` не отключает генерацию DNS Forwarders - для этого есть отдельный `skip_dnsFWD`.
 
 ## Запуск
+
 > [!IMPORTANT]
-> Перед запуском активировать виртуальное окружение. Убедитесь, что установлены все зависимости из requirements.txt.
+> Запускайте из корня проекта (скрипт использует относительные пути `raw-data/`, `output-data/`, `logs/`, `cache/`), предварительно активировав виртуальное окружение и установив зависимости из `requirements.txt`.
 
-Запуск скрипта: ``python scripts/base/converter_addressLists.py``
+```bash
+python scripts/base/converter_addressLists.py
+```
 
-Вывод исполнения:
-> [!NOTE]
-> Может иметь отличия от действующей реализации.
+CLI-аргументов у скрипта нет. Также он может запускаться оркестратором `main_start.py` (секция `launch_chain.base.converter_addressLists` в `configs/config.yaml`) из корня проекта.
+
+Краткий пример вывода (может отличаться от фактического):
 
 ```
-2025-09-02 19:40:47 - INFO -
 ===== Запуск converter_addressLists.py - генератор RSC файлов для MikroTik =====
-2025-09-02 19:40:47 - INFO -
-=== Обработка списка: TestList-Services ===
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/EpicGames-domains-v4.rsc (43 доменов с IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/EpicGames-domains-v6.rsc (4 доменов с IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/EpicGames-ipv4.rsc (159 IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/EpicGames-ipv6.rsc (14 IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Ubisoft-domains-v4.rsc (9 доменов с IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Ubisoft-domains-v6.rsc (2 доменов с IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Ubisoft-ipv4.rsc (178 IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Ubisoft-ipv6.rsc (24 IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Gog-domains-v4.rsc (1 доменов с IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Gog-ipv4.rsc (182 IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Gog-ipv6.rsc (24 IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Blizzard-domains-v4.rsc (10 доменов с IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Blizzard-domains-v6.rsc (6 доменов с IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Blizzard-ipv4.rsc (240 IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Blizzard-ipv6.rsc (60 IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Github-domains-v4.rsc (21 доменов с IPv4)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Github-domains-v6.rsc (8 доменов с IPv6)
-2025-09-02 19:40:47 - INFO - Создан output-data/TestList-Services/DNS/Github-ipv4.rsc (308 IPv4)
-... остальные данные списка TestList-Services
-2025-09-02 19:40:47 - WARNING - ASN файл не найден: raw-data/TestList-Services/AS/results-as.json
-2025-09-02 19:40:47 - INFO - Обработка дубликатов IP v4 для списка 'TestList-Services' (DNS+AS):
-2025-09-02 19:40:47 - INFO -   Всего IP v4: 355 -> Уникальных: 244
-2025-09-02 19:40:47 - INFO -   Дублирующиеся IP v4: 62
-2025-09-02 19:40:47 - INFO - Обработка дубликатов IP v6 для списка 'TestList-Services' (DNS+AS):
-2025-09-02 19:40:47 - INFO -   Всего IP v6: 111 -> Уникальных: 59
-2025-09-02 19:40:47 - INFO -   Дублирующиеся IP v6: 20
-2025-09-02 19:40:47 - INFO - Обработка дубликатов для списка 'TestList-Services':
-2025-09-02 19:40:47 - INFO -   Всего доменов: 151 -> Уникальных: 151
-2025-09-02 19:40:47 - INFO -   Всего IP: 466 -> Уникальных: 303
-2025-09-02 19:40:47 - INFO -   Дублирующиеся IP: 82
-2025-09-02 19:40:47 - INFO -
-=== Обработка списка: list-PrefixAS ===
-... обработка следующих списков
+=== Обработка списка: ExampleList ===
+Создан output-data/ExampleList/DNS/Games-domains-v4.rsc (43 доменов с IPv4)
+Создан output-data/ExampleList/DNS/Games-ipv4.rsc (159 IPv4)
+Создан output-data/ExampleList/DNS/Games-dnsForward.rsc (58 DNS Forwarders)
+Создан output-data/ExampleList/AS/AS12345-ipv4.rsc (12 IPv4 префиксов)
+...
 === Итоговая статистика ===
-2025-09-02 19:41:18 - INFO - Обработано списков: 8
-2025-09-02 19:41:18 - INFO - Обработано категорий DNS: 43
-2025-09-02 19:41:18 - INFO - Всего доменов: 8256
-2025-09-02 19:41:18 - INFO - Всего IPv4 адресов: 61425
-2025-09-02 19:41:18 - INFO - Всего IPv6 адресов: 38096
-2025-09-02 19:41:18 - INFO - Пропущено невалидных IP: 0
-2025-09-02 19:41:18 - INFO - Обработано AS: 62
-2025-09-02 19:41:18 - INFO - IPv4 префиксов: 40427
-2025-09-02 19:41:18 - INFO - IPv6 префиксов: 11858
-2025-09-02 19:41:18 - INFO - Общее время выполнения: 25.45 секунд
-2025-09-02 19:41:18 - INFO - Генерация завершена успешно!
-2025-09-02 19:41:18 - INFO -
-=== Статистика дубликатов ===
-2025-09-02 19:41:18 - INFO - Всего дубликатов доменов: 1402
-2025-09-02 19:41:18 - INFO - Всего дубликатов IP: 10401
-2025-09-02 19:41:18 - INFO - Удалено доменов: 1532
-2025-09-02 19:41:18 - INFO - Удалено IP: 55632
-
+Обработано списков: 1
+Обработано категорий DNS: 1
+Всего доменов: 43
+Всего IPv4 адресов: 159
+Создано DNS Forwarders: 58
+Обработано AS: 1
+IPv4 префиксов: 12
+Общее время выполнения: 1.23 секунд
+Генерация завершена успешно!
 ```
 
 ## Особенности функционирования
-- **Кэширование данных** - механизм кэширования комментариев. Если для IP-адреса или домена из предыдущего запуска уже был сгенерирован комментарий и сохранен в кэш, скрипт использует его. Это предотвращает "скачущие" комментарии в MikroTik при обновлении списков. ``.rsc``-файлы каждый раз создаются с нуля на основе данных из ***raw-data/***. Время жизни кэша определяется в конфигурационном файле ***configs/config.yaml*** через параметр в соответствующем разделе ``converter_add_list.cache_sett.ttl``, по истечению которого кэш файл удаляется и создаётся по новой с актуальными данными.
-- **Дедупликация данных** - скрипт обеспечивает, чтобы в пределах конкретно обрабатываемого адрес листа не было повторяющихся адресов. Наличие одного и того же адреса в разных листах - не влияет на его удаление.
 
-> [!NOTE]  
-> В связи с этим функционалом (дедупликация), может возникать ощущение, что скрипт "теряет" некоторые IP при генерации файлов (IP адрес отсутствует в ожидаемом файле RSC). Такое случается, когда на IP адрес ссылается более одного домена. По факту, скрипт обрабатывает все данные (raw-data) и оставляет лишь уникальные значения.
-
-- **Разделение по версиям в путях** - для доменов скрипт создает отдельные файлы ***\*-domains-v6.rsc***. Содержание данных (доменов) идиентично файлам ***\*-domains-v4.rsc*** , кроме, пути синхронизации ```/ipv6 firewall address-list```.
+- **Кэш комментариев.** Файл `cache/converter_addressLists/<list_name>.json` хранит ранее использованные комментарии отдельно для доменов v4/v6, IP v4/v6 и AS-префиксов v4/v6. Если для записи есть кэшированный комментарий, он используется вместо вновь вычисленного - это сохраняет стабильные комментарии в MikroTik. Кэш привязан к списку и имеет метаданные с временем создания, по истечении `cache_sett.ttl` дней он удаляется и создаётся заново. Кэш комментариев не является кэшем исходных данных: сами `.rsc`-файлы каждый раз пересобираются из `raw-data/`.
+- **Дедупликация.** После генерации выполняется проход по файлам списка отдельно для групп `*-domains-v4.rsc`, `*-domains-v6.rsc`, `*-ipv4.rsc` (DNS + AS вместе) и `*-ipv6.rsc` (DNS + AS вместе). Повторяющиеся адреса удаляются, остаётся первое встреченное вхождение вместе с его комментарием. Дубликаты внутри одного файла также удаляются. В разных адрес-листах одинаковые адреса не конфликтуют.
+- **IDN.** Домены хранятся и записываются в RSC в punycode (`xn--...`), для комментария используется транслитерация `idn_name` (через `unidecode`, с очисткой до латиницы/цифр/точек/дефиса/пробелов и скобок).
+- **Актуальность выходных файлов.** Скрипт не удаляет `output-data/<list_name>/DNS` и `.../AS` перед генерацией и не удаляет устаревшие файлы. Если категория, домен или AS исчезли из входных данных, ранее созданный для них `.rsc` останется в каталоге и может продолжить синхронизироваться `sync_master.py`. Для полного удаления устаревших данных очищайте соответствующие каталоги `output-data/<list_name>/` вручную (при остановленной синхронизации).
+- **Логи.** Файл `logs/base/converter_addressLists/converter_addressLists.log`, вывод дублируется в консоль. Кэш tldextract - `cache/converter_addressLists/tldextract`.
+- **Ошибки.** Исключения при обработке DNS-файла или AS-файла перехватываются по отдельности: скрипт пишет ERROR в журнал и продолжает работу с другими частями/списками. Итоговая строка «Генерация завершена успешно!» выводится и в случае, если часть данных не обработана, - смотрите статистику и журнал.
